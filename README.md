@@ -19,10 +19,10 @@ Follow an order request that times out even after tapping Retry. The device scre
 
 Enable plugins and install Git and npm on the Mac running the Paseo daemon. Review the source before installing. Plugins run with the daemon user's permissions.
 
-The `main` branch requires Paseo 0.21.0 or later. The tagged release in the commands below requires Paseo 0.22.2 or later.
+Paseo Simulator v0.1.2 requires Paseo 0.21.0 or later.
 
 ```sh
-paseo plugin add git:zwmmm/paseo-simulator --ref v0.1.1
+paseo plugin add git:zwmmm/paseo-simulator --ref v0.1.2
 paseo plugin ls paseo-simulator
 ```
 
