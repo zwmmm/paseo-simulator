@@ -1,0 +1,13 @@
+{
+  "id": "paseo-simulator",
+  "name": "Paseo Simulator",
+  "description": "Preview and control Android and iOS devices in Paseo workspace panels on macOS.",
+  "media": ["assets/android-preview.png"],
+  "translations": {
+    "zh-CN": {
+      "description": "在 Mac 上通过 Paseo 工作区预览和操作 Android、iOS 模拟器与真机。"
+    }
+  },
+  "build": [["npm", "ci", "--omit=dev", "--ignore-scripts"]],
+  "requirements": { "paseo": ">=0.22.2" }
+}
