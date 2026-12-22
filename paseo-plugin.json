@@ -1,14 +1,14 @@
 {
   "id": "paseo-simulator",
   "name": "Paseo Simulator",
-  "description": "Preview and control Android and iOS devices in Paseo workspace panels on macOS.",
+  "description": "Control Android and iOS devices alongside your code on macOS. Ask an agent to reproduce Android bugs and inspect app logs.",
   "icon": "assets/icon.png",
   "media": ["assets/android-preview.png"],
   "translations": {
     "zh-CN": {
-      "description": "在 Mac 上通过 Paseo 工作区预览和操作 Android、iOS 模拟器与真机。"
+      "description": "在 Mac 上边写代码边操作 Android 和 iOS 模拟器与真机。让 Agent 复现 Android 问题并查看应用日志。"
     }
   },
   "build": [["npm", "ci", "--omit=dev", "--ignore-scripts"]],
-  "requirements": { "paseo": ">=0.22.2" }
+  "requirements": { "paseo": ">=0.21.0" }
 }

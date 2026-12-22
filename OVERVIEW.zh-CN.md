@@ -101,7 +101,7 @@
 
 ## 运行环境
 
-- macOS、Paseo 0.22.2 或更高版本，桌面端需支持 WebCodecs 的 H.264 解码。
+- macOS、Paseo 0.21.0 或更高版本，桌面端需支持 WebCodecs 的 H.264 解码。
 - Android 需安装 [SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools)。使用模拟器还需安装 Android Emulator 和匹配电脑架构的手机镜像。
 - iOS 模拟器需 Apple Silicon Mac、Xcode 和 iOS 运行时。将 [Baguette 0.6.0](https://github.com/tddworks/baguette/releases/tag/v0.6.0) 的 macOS arm64 发行包解压到服务账号的 `~/Library/Caches/paseo-simulator/baguette-0.6.0/`，保留 `Baguette` 可执行文件及同目录资源。
 - iPhone 真机需桌面端支持 HEVC 硬件解码。Mac 首次安装或清理缓存后，在插件目录运行 `sh server/iphone/build.sh`。构建需要 Go 1.27.3 或更新版本及网络连接。脚本校验指定版本的 Pinky 源码、运行测试，将连接程序和许可证放到 `~/Library/Caches/paseo-simulator/`。运行时无需 Go 或 Pinky 桌面应用。
