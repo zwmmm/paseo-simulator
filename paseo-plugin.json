@@ -3,7 +3,7 @@
   "name": "Paseo Simulator",
   "description": "Control Android and iOS devices alongside your code on macOS. Ask an agent to reproduce Android bugs and inspect app logs.",
   "icon": "assets/icon.png",
-  "media": ["assets/android-preview.png"],
+  "media": ["assets/simulator.png", "assets/simulator.mp4", "assets/android-preview.png"],
   "translations": {
     "zh-CN": {
       "description": "在 Mac 上边写代码边操作 Android 和 iOS 模拟器与真机。让 Agent 复现 Android 问题并查看应用日志。"
