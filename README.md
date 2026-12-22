@@ -9,7 +9,7 @@ Control an Android emulator, an iOS simulator or a connected phone from a Paseo 
 Use Paseo 0.22.2 or later with plugins enabled. Git and npm must be available to the daemon. Review the source before installation. Paseo plugins run with the daemon user's permissions.
 
 ```sh
-paseo plugin add git:zwmmm/paseo-simulator --ref v0.1.0
+paseo plugin add git:zwmmm/paseo-simulator --ref v0.1.1
 paseo plugin ls paseo-simulator
 ```
 

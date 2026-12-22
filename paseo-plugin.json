@@ -2,6 +2,7 @@
   "id": "paseo-simulator",
   "name": "Paseo Simulator",
   "description": "Preview and control Android and iOS devices in Paseo workspace panels on macOS.",
+  "icon": "assets/icon.png",
   "media": ["assets/android-preview.png"],
   "translations": {
     "zh-CN": {
