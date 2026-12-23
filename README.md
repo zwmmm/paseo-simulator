@@ -1,28 +1,34 @@
 # Paseo Simulator
 
+**English** · [简体中文](README.zh-CN.md)
+
 Control Android emulators, iOS simulators and physical phones alongside your code in Paseo Desktop on macOS. Ask an agent to reproduce an Android bug, inspect app logs and repeat the same steps after a fix.
 
 **Open the panel** in your workspace by clicking **+** in the right sidebar and choosing **Android Simulator** or **iOS Simulator**. Use the same panels for physical phones. You can also search for `Android` or `iOS` in the Command Center. The controls are in Simplified Chinese.
 
-[Installation](#installation) · [Device setup](OVERVIEW.md#device-setup) · [Chinese setup guide](OVERVIEW.zh-CN.md) · [Android agent skill](skills/paseo-android-control/SKILL.md)
+[Installation](#installation) · [Device setup](OVERVIEW.md#device-setup) · [Android agent skill](skills/paseo-android-control/SKILL.md)
+
+[![Reproduce an order timeout and verify the fix](assets/en/simulator.png)](assets/en/simulator.mp4)
+
+[Watch the 42-second demo](assets/en/simulator.mp4)
 
 ## From bug report to retest
 
-Follow an order request that times out even after tapping Retry. The device screens come from project screenshots. The navigation diagram, test app and logs are illustrative. Click any image to enlarge it.
+In this illustrated example, the agent taps Retry in an Android test app. The logs show a ten-second timeout. After the fix, the same steps load the order. Click any illustration to enlarge it.
 
-| [![The request times out again after a retry](assets/gallery/01-retry.jpg)](assets/gallery/01-retry.jpg) | [![Open the panel with the plus button in the right sidebar](assets/gallery/02-open.jpg)](assets/gallery/02-open.jpg) | [![Android and iOS virtual and physical devices](assets/gallery/03-devices.jpg)](assets/gallery/03-devices.jpg) |
+| [![The request times out again after a retry](assets/en/gallery/01-retry.jpg)](assets/en/gallery/01-retry.jpg) | [![Open the panel with the plus button in the right sidebar](assets/en/gallery/02-open.jpg)](assets/en/gallery/02-open.jpg) | [![Android and iOS virtual and physical devices](assets/en/gallery/03-devices.jpg)](assets/en/gallery/03-devices.jpg) |
 |:---:|:---:|:---:|
-| [![Swipe and tap on a live video stream](assets/gallery/04-stream.jpg)](assets/gallery/04-stream.jpg) | [![How the skill guides the agent through device tools](assets/gallery/05-tools.jpg)](assets/gallery/05-tools.jpg) | [![The agent finds Retry, taps it and waits for the result](assets/gallery/06-control.jpg)](assets/gallery/06-control.jpg) |
-| [![Filter app logs for timeouts](assets/gallery/07-logs.jpg)](assets/gallery/07-logs.jpg) | [![Repeat the test after the fix](assets/gallery/08-retest.jpg)](assets/gallery/08-retest.jpg) | [![Paseo Simulator](assets/gallery/09-simulator.jpg)](assets/gallery/09-simulator.jpg) |
+| [![Swipe and tap on a live video stream](assets/en/gallery/04-stream.jpg)](assets/en/gallery/04-stream.jpg) | [![How the skill guides the agent through device tools](assets/en/gallery/05-tools.jpg)](assets/en/gallery/05-tools.jpg) | [![The agent finds Retry, taps it and waits for the result](assets/en/gallery/06-control.jpg)](assets/en/gallery/06-control.jpg) |
+| [![Filter app logs for timeouts](assets/en/gallery/07-logs.jpg)](assets/en/gallery/07-logs.jpg) | [![Repeat the test after the fix](assets/en/gallery/08-retest.jpg)](assets/en/gallery/08-retest.jpg) | [![Paseo Simulator](assets/en/gallery/09-simulator.jpg)](assets/en/gallery/09-simulator.jpg) |
 
 ## Installation
 
 Enable plugins and install Git and npm on the Mac running the Paseo daemon. Review the source before installing. Plugins run with the daemon user's permissions.
 
-Paseo Simulator v0.1.2 requires Paseo 0.21.0 or later.
+Paseo Simulator v0.1.4 requires Paseo 0.21.0 or later.
 
 ```sh
-paseo plugin add git:zwmmm/paseo-simulator --ref v0.1.2
+paseo plugin add git:zwmmm/paseo-simulator --ref v0.1.4
 paseo plugin ls paseo-simulator
 ```
 
@@ -41,8 +47,6 @@ Installation uses the lockfile for JavaScript dependencies. You supply ADB, syst
 - **Interact with live video.** Tap, long-press, swipe and drag directly on the stream. The desktop client decodes incoming video without polling for screenshots. Android devices and iOS simulators use H.264. Physical iPhones require hardware HEVC decoding.
 - **Use the toolbar.** Go Home, preview screenshots and save them as PNG files. Android also supports Back. Android devices and iOS simulators support app switching, lock and wake, and volume controls. The iOS simulator also has a mute toggle.
 - **Manage previews.** Hiding a tab releases the stream. Returning reconnects it. Disconnecting the preview leaves the virtual device running and preserves wireless pairing.
-
-[View the Android panel](assets/android-preview.png)
 
 ## Test with an agent
 

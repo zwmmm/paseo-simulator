@@ -3,10 +3,35 @@
   "name": "Paseo Simulator",
   "description": "Control Android and iOS devices alongside your code on macOS. Ask an agent to reproduce Android bugs and inspect app logs.",
   "icon": "assets/icon.png",
-  "media": ["assets/simulator.png", "assets/simulator.mp4", "assets/android-preview.png"],
+  "media": [
+    "assets/en/simulator.png",
+    "assets/en/simulator.mp4",
+    "assets/en/gallery/01-retry.jpg",
+    "assets/en/gallery/02-open.jpg",
+    "assets/en/gallery/03-devices.jpg",
+    "assets/en/gallery/04-stream.jpg",
+    "assets/en/gallery/05-tools.jpg",
+    "assets/en/gallery/06-control.jpg",
+    "assets/en/gallery/07-logs.jpg",
+    "assets/en/gallery/08-retest.jpg",
+    "assets/en/gallery/09-simulator.jpg"
+  ],
   "translations": {
     "zh-CN": {
-      "description": "在 Mac 上边写代码边操作 Android 和 iOS 模拟器与真机。让 Agent 复现 Android 问题并查看应用日志。"
+      "description": "在 Mac 上边写代码边操作 Android 和 iOS 模拟器与真机。让 Agent 复现 Android 问题并查看应用日志。",
+      "media": [
+        "assets/simulator.png",
+        "assets/simulator.mp4",
+        "assets/gallery/01-retry.jpg",
+        "assets/gallery/02-open.jpg",
+        "assets/gallery/03-devices.jpg",
+        "assets/gallery/04-stream.jpg",
+        "assets/gallery/05-tools.jpg",
+        "assets/gallery/06-control.jpg",
+        "assets/gallery/07-logs.jpg",
+        "assets/gallery/08-retest.jpg",
+        "assets/gallery/09-simulator.jpg"
+      ]
     }
   },
   "build": [["npm", "ci", "--omit=dev", "--ignore-scripts"]],

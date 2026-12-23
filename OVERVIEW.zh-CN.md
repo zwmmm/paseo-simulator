@@ -1,6 +1,19 @@
 # Paseo Simulator
 
+[English](OVERVIEW.md) · **简体中文**
+
 在 Paseo 桌面版的工作区右栏点击「+」，选择「iOS 模拟器」或「Android 模拟器」。也可从命令中心打开。两者是独立标签，需并排时用 Paseo 分栏。
+
+[![复现订单超时并验证修复](assets/simulator.png)](assets/simulator.mp4)
+
+[观看 42 秒中文演示](assets/simulator.mp4)
+
+示例中，Agent 在 Android 测试应用中点击「重试」，从日志确认请求在 10 秒后超时。修复后，重复相同步骤，订单加载成功。以下均为分镜插图。
+
+| [![点击重试后请求仍然超时](assets/gallery/01-retry.jpg)](assets/gallery/01-retry.jpg) | [![从工作区右栏打开模拟器](assets/gallery/02-open.jpg)](assets/gallery/02-open.jpg) | [![在 Mac 上测试 Android 和 iOS 设备](assets/gallery/03-devices.jpg)](assets/gallery/03-devices.jpg) |
+|:---:|:---:|:---:|
+| [![在实时画面上滑动和点击](assets/gallery/04-stream.jpg)](assets/gallery/04-stream.jpg) | [![技能指导测试，工具执行操作](assets/gallery/05-tools.jpg)](assets/gallery/05-tools.jpg) | [![Agent 找到重试按钮并等待结果](assets/gallery/06-control.jpg)](assets/gallery/06-control.jpg) |
+| [![从应用日志确认十秒超时](assets/gallery/07-logs.jpg)](assets/gallery/07-logs.jpg) | [![修复后重复测试，订单加载成功](assets/gallery/08-retest.jpg)](assets/gallery/08-retest.jpg) | [![Paseo Simulator](assets/gallery/09-simulator.jpg)](assets/gallery/09-simulator.jpg) |
 
 ## 连接 iPhone 真机
 
