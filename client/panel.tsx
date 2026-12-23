@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import {
   type PluginWorkspacePanelProps,
@@ -26,13 +26,7 @@ type Props = PluginWorkspacePanelProps & { platform: Device["platform"] };
 type Key = Exclude<Action["type"], "touch">;
 const storedDevice = device.nullable();
 
-export function SimulatorPanel(props: Props) {
-  if (Platform.OS !== "web")
-    return <Text style={{ color: props.theme.colors.foreground }}>请在 Paseo 桌面端打开模拟器。</Text>;
-  return <Panel {...props} />;
-}
-
-function Panel({ theme, layout, host, tab, workspaceId, platform }: Props) {
+export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform }: Props) {
   const c = theme.colors,
     android = platform === "android",
     base = theme.fontSize?.base ?? 14,

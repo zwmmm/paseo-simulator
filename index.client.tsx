@@ -1,7 +1,10 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
+import { Platform } from "react-native";
 import { SimulatorPanel } from "./client/panel";
 
 export default function contribute(client: PluginClientContext) {
+  if (Platform.OS !== "web") return;
+
   const removers: Array<() => void | Promise<void>> = [];
   for (const platform of ["ios", "android"] as const) {
     const id = platform + "-simulator";
