@@ -28,7 +28,7 @@ Use the desktop app with a macOS daemon running Paseo 0.21.0 or later. The clien
 
 ## Access and data
 
-Live video travels from the device through the daemon to the Paseo client. The three-dot menu controls agent access for the current preview. Verified Android emulators enable control by default. Physical phones require an explicit grant each time. A grant applies to compatible foreground agents in the workspace. Stop access or disconnect the preview to revoke it.
+Live video travels from the device through the daemon to the Paseo client. While the preview is visible, compatible foreground agents in the workspace can control Android emulators and physical phones by default. Keep only one preview per platform visible. Disconnect the preview from the three-dot menu to stop access.
 
 The Android tool can inspect controls, send gestures and text, read app logs, transfer files, install or remove apps and start visible tasks in the workspace. The iPhone tool supports inspection, taps, swipes, keys and text entry on a connected phone. It does not operate iOS Simulator. Text input may change the clipboard. App removal can delete app data. Files copied to a phone can remain there after disconnecting.
 

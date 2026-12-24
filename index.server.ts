@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { androidAgent, iphoneAgent } from "./server/agent";
 import {
-  allowAgent,
   wifi,
   qrPair,
   control,
@@ -36,9 +35,6 @@ export default function contribute(server: PluginServerContext) {
       outcome.kind === "completed" ? "done" : outcome.kind === "failed" ? "failed" : "stopped"
     );
   });
-  server.handle(allowAgent, ({ session, allowed }) =>
-    (iphone.has(session) ? iphone : android).allow(session, allowed)
-  );
   const active = new Set<string>();
   const inputs = new Map<string, Control>();
   const creating = new Map<string, Promise<Device>>();
@@ -59,7 +55,7 @@ export default function contribute(server: PluginServerContext) {
     await handle(action);
     return true;
   });
-  server.handle(watchDevice, async ({ platform, id, name, workspaceId, agentDisabled }, { push, signal }) => {
+  server.handle(watchDevice, async ({ platform, id, name, workspaceId }, { push, signal }) => {
     const device = selectTarget(await devices(platform, signal), id);
     if (device.name !== name) throw new Error("设备已变化，请刷新列表");
     const session = randomUUID();
@@ -94,28 +90,22 @@ export default function contribute(server: PluginServerContext) {
             last = result.catch(() => {});
             return result;
           });
-          let agentAllowed = false;
           let screenRatio: number | undefined;
           if (iphoneCommand && platform === "ios" && device.physical) {
-            iphone.attach(session, workspaceId, signal, false, iphoneCommand);
+            iphone.attach(session, workspaceId, signal, iphoneCommand);
           } else if (command) {
-            const size = command(["wm", "size"], signal).catch(() => "");
-            const emulator =
-              !device.physical &&
-              /^emulator-\d+$/.test(live) &&
-              (await command(["getprop", "ro.kernel.qemu"], signal)).toString().trim() === "1";
-            const dims = [...(await size).toString().matchAll(/(\d+)x(\d+)/g)].at(-1);
+            const size = await command(["wm", "size"], signal).catch(() => "");
+            const dims = [...size.toString().matchAll(/(\d+)x(\d+)/g)].at(-1);
             if (dims) {
               const w = Number(dims[1]);
               const h = Number(dims[2]);
               if (w && h) screenRatio = Math.min(w, h) / Math.max(w, h);
             }
             command.deviceName = device.name;
-            command.handoff = () => push({ session, agentAllowed: false });
             command.cleanup = () => android.detach(session);
-            agentAllowed = android.attach(session, workspaceId, signal, emulator && !agentDisabled, command);
+            android.attach(session, workspaceId, signal, command);
           }
-          await push({ session, agentAllowed, screenRatio });
+          await push({ session, screenRatio });
         },
       });
     } finally {

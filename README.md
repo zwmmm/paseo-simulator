@@ -25,10 +25,10 @@ In this illustrated example, the agent taps Retry in an Android test app. The lo
 
 Enable plugins and install Git and npm on the Mac running the Paseo daemon. Review the source before installing. Plugins run with the daemon user's permissions.
 
-Paseo Simulator v0.1.4 requires Paseo 0.21.0 or later.
+Paseo Simulator v0.1.5 requires Paseo 0.21.0 or later.
 
 ```sh
-paseo plugin add git:zwmmm/paseo-simulator --ref v0.1.4
+paseo plugin add git:zwmmm/paseo-simulator --ref v0.1.5
 paseo plugin ls paseo-simulator
 ```
 
@@ -50,7 +50,7 @@ Installation uses the lockfile for JavaScript dependencies. You supply ADB, syst
 
 ## Test with an agent
 
-Keep the target preview visible in a foreground session that supports plugin tools. Verified Android emulators allow control by default. For a physical phone, open the three-dot menu and grant workspace agent access each time you start mirroring. Authorize only one device per platform at a time. Revoke access from the same menu or disconnect the preview.
+Foreground agents with plugin tools in the current workspace can control Android emulators, Android phones and iPhones by default while the preview is visible. Keep only one preview per platform visible. Disconnect the preview from the three-dot menu to stop access.
 
 ### Android emulators and phones
 
@@ -68,11 +68,11 @@ The [`paseo-android-control` skill](skills/paseo-android-control/SKILL.md) guide
 | Change test conditions | Use `device` to inspect the device, change appearance, rotate the display, adjust fold state or set an emulator location. The tool can attempt to restore settings. The emulator may retain the last coordinates. |
 | Transfer files | Use `files` to list exchange directories, upload content, push files to the device or pull them back to the Mac. |
 | Run foreground tasks | Start a visible workspace task with `task_run`. Use `task_list`, `task_status`, `task_wait`, `task_steer` and `task_cancel` to list tasks, check progress, wait, add instructions or cancel. |
-| Return control | Use `handoff` to return control to the user and revoke access. Use `release` to finish the task and optionally export temporary HTML and JSON summaries. |
+| Return control | Use `handoff` to return control to the user until the preview reconnects. Use `release` to finish the task and optionally export temporary HTML and JSON summaries. |
 
 ### Physical iPhones
 
-`iphone_control` operates an explicitly authorized iPhone in the current workspace. Use `observe` to read visible controls and coordinates, then `tap`, `swipe`, `key` or `type` to interact. The iOS simulator supports manual interaction only.
+`iphone_control` operates the iPhone being mirrored in the current workspace. Use `observe` to read visible controls and coordinates, then `tap`, `swipe`, `key` or `type` to interact. The iOS simulator supports manual interaction only.
 
 ## Test data and permissions
 

@@ -86,20 +86,18 @@ test("decode the iPhone configuration separately from AVC and reject damaged des
   assert.throws(() => video.iphoneConfig(Uint8Array.from([4, 97, 98, 99, 100, ...description])));
 });
 
-test("iPhone tool needs its own visible workspace grant, validates commands and revokes access", async () => {
+test("iPhone previews accept valid commands from their workspace until disconnected", async () => {
   const api = agent.iphoneAgent(),
     controller = new AbortController(),
     calls = [];
   const execute = (args, workspaceId = "one") =>
     api.tool.execute(args, { agent: { workspaceId }, signal: new AbortController().signal });
   assert.equal(api.tool.name, "iphone_control");
-  api.attach("session", "one", controller.signal, false, async (cmd) => {
+  api.attach("session", "one", controller.signal, async (cmd) => {
     calls.push(cmd);
     return "ok";
   });
   const tap = { action: "tap", x: 3, y: 11 };
-  assert.equal((await execute(tap)).isError, true);
-  await api.allow("session", true);
   for (const bad of [
     { action: "tap" },
     { action: "key", key: "unlock" },
@@ -110,16 +108,13 @@ test("iPhone tool needs its own visible workspace grant, validates commands and 
     assert.equal((await execute(bad)).isError, true);
   assert.equal((await execute(tap, "other")).isError, true);
   assert.equal((await execute(tap)).text, "ok");
-  await api.allow("session", false);
-  assert.equal((await execute(tap)).isError, true);
-  await api.allow("session", true);
   controller.abort();
   assert.equal((await execute(tap)).isError, true);
   assert.deepEqual(calls, [tap]);
   await api.close();
 });
 
-test("iPhone tool refuses ambiguous targets and drops a pending observation after revocation", async () => {
+test("iPhone tool refuses ambiguous targets and drops a pending observation after disconnect", async () => {
   const api = agent.iphoneAgent();
   const signal = new AbortController().signal;
   let calls = 0;
@@ -129,16 +124,13 @@ test("iPhone tool refuses ambiguous targets and drops a pending observation afte
     await new Promise((done) => signal.addEventListener("abort", done, { once: true }));
     return "private screen";
   };
-  for (const id of ["a", "b"]) {
-    api.attach(id, "w", signal, false, run);
-    await api.allow(id, true);
-  }
+  for (const id of ["a", "b"]) api.attach(id, "w", signal, run);
   assert.equal((await observe()).isError, true);
   assert.equal(calls, 0);
   await api.detach("b");
   const job = observe();
   assert.equal(calls, 1);
-  await api.allow("a", false);
+  await api.detach("a");
   const result = await job;
   assert.equal(result.isError, true);
   assert.ok(!result.text.includes("private screen"));

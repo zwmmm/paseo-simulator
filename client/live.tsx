@@ -20,7 +20,7 @@ function smoothCorners(w: number, h: number, radius: number) {
   return { clipPath: `path("${path}")` };
 }
 
-export type Connection = { session: string; agentAllowed: boolean; capture: () => Promise<string> };
+export type Connection = { session: string; capture: () => Promise<string> };
 type Props = {
   theme: PluginTheme;
   device: Device;
@@ -29,16 +29,14 @@ type Props = {
   fail: (error: string) => void;
   send: (action: Action) => void;
   ready: (value: boolean) => void;
-  disabled: boolean;
 };
-export function Live({ theme, device, workspaceId, connected, fail, send, ready, disabled }: Props) {
+export function Live({ theme, device, workspaceId, connected, fail, send, ready }: Props) {
   const [box, setBox] = useState({ width: 0, height: 0 });
   const [image, setImage] = useState({ width: 0, height: 0 });
   const [video] = useState(() => player(setImage, fail));
-  const [agentDisabled] = useState(disabled);
   const status = useSubscription(
     watchDevice,
-    { platform: device.platform, id: device.id, name: device.name, workspaceId, agentDisabled },
+    { platform: device.platform, id: device.id, name: device.name, workspaceId },
     (event) => {
       if (event instanceof Uint8Array) video.receive(event);
       else {

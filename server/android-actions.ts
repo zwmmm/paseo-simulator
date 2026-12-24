@@ -151,7 +151,6 @@ export type AndroidCommand = ((args: string[], signal: AbortSignal) => Promise<B
   input?: AndroidInput;
   cli?: (args: string[], signal: AbortSignal) => Promise<string>;
   listApps?: (signal: AbortSignal) => Promise<string>;
-  handoff?: () => Promise<void>;
   cleanup?: () => Promise<void>;
 };
 export type Element = Point & {

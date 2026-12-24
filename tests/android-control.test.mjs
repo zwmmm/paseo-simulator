@@ -44,7 +44,7 @@ function session(t) {
     signal: controller.signal,
     notifications: { send: async () => ({ status: "sent" }) },
   };
-  api.attach("token", "desk", controller.signal, true, run);
+  api.attach("token", "desk", controller.signal, run);
   const exec = (action, opts = {}, other = ctx) => api.tool.execute({ action, ...opts }, other);
   const send = async (...args) => {
     const r = await exec(...args);
@@ -141,7 +141,7 @@ test("files stay within the authorized exchange directory and reject escaping sy
   symlinkSync("/tmp", result.directory + "/link");
   for (const path of ["../passwd", "/tmp/index", "link/file", "a;id", "bad\\name"])
     assert.ok((await s.exec("files", { operation: "upload", paths: [path], content: "YQ==" })).isError, path);
-  await s.api.allow("token", false);
+  await s.api.detach("token");
   assert.equal(existsSync(result.directory), false);
 });
 test("device action restores changed appearance, filters logs by package and validates app ids", async (t) => {
@@ -206,12 +206,10 @@ test("only manage foreground child tasks belonging to this workspace, caller and
   assert.equal((await s.send("task_wait", { task_id: "child", timeout_ms: 1000 })).status, "done");
   assert.equal((await s.send("task_list")).tasks[0].task_id, "child");
 });
-test("handoff immediately removes access until the user grants permission again", async (t) => {
+test("handoff stops agent access for the rest of the preview", async (t) => {
   const s = session(t);
   await s.send("handoff", { reason: "take over" });
   assert.ok((await s.exec("observe")).isError);
-  await s.api.allow("token", true);
-  await s.send("observe");
 });
 test("read-only restrictions cover batch and scoped operations, and cannot be dropped on reconnect", async (t) => {
   const s = session(t);
@@ -328,7 +326,7 @@ test("a list cursor can resume only on the same screen, once, without layout IDs
   assert.equal(page.reason, "unchanged");
   assert.ok((await s.exec("read_list", { continuation })).isError);
 });
-test("simulator task metadata cannot be used on a new grant without a matching live child", async (t) => {
+test("simulator task metadata cannot be used in a new preview without a matching live child", async (t) => {
   const s = session(t);
   const caller = {
     ...s.ctx,
@@ -416,7 +414,7 @@ test("read_list keeps repeated rows, skips a collapsing title and joins overlapp
       },
     }
   );
-  api.attach("view", "desk", ctrl.signal, true, run);
+  api.attach("view", "desk", ctrl.signal, run);
   t.after(() => api.close());
   const result = await api.tool.execute(
     { action: "read_list", max_screens: 2 },

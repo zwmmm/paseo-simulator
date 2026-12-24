@@ -232,29 +232,23 @@ test("show only authorized phones and never preselect a physical device", async 
   assert.equal(preferredDevice([{ ...phone, id: "NEW" }], phone), undefined);
 });
 
-test("agent binding is opt-in for phones, scoped to one visible workspace session and revocable", async () => {
+test("Android phones accept agent commands in their preview workspace until the preview ends", async () => {
   const { androidAgent } = await import("../server/agent.ts");
   const a = androidAgent();
   const calls = [];
   const execute = (workspaceId, action = "key") =>
     a.tool.execute({ action, key: "home" }, { agent: { workspaceId }, signal: new AbortController().signal });
-  const disabled = new AbortController();
-  a.attach("phone", "desk", disabled.signal, false, async (command) => {
+  const preview = new AbortController();
+  a.attach("phone", "desk", preview.signal, async (command) => {
     calls.push(command);
     return Buffer.alloc(0);
   });
-  assert.equal((await execute("desk")).isError, true);
-  await a.allow("phone", true);
   assert.equal((await execute("other")).isError, true);
   assert.ok(!(await execute("desk")).isError);
-  await a.allow("phone", false);
-  assert.equal((await execute("desk")).isError, true);
-  await a.allow("phone", true);
-  disabled.abort();
+  preview.abort();
   assert.equal((await execute("desk")).isError, true);
   assert.deepEqual(calls, [["input", "keyevent", "3"]]);
   await a.detach("phone");
-  await assert.rejects(a.allow("phone", true));
 });
 
 test("the agent receives tappable labels in device coordinates, without password values", async () => {
@@ -275,9 +269,9 @@ test("agent tool rejects shell text and a second active target in the same works
     calls.push(command);
     return Buffer.alloc(0);
   };
-  a.attach("one", "one", signal, true, run);
+  a.attach("one", "one", signal, run);
   assert.equal((await a.tool.execute({ action: "type", text: "test; echo hi" }, ctx)).isError, true);
-  a.attach("two", "one", signal, true, run);
+  a.attach("two", "one", signal, run);
   assert.equal((await a.tool.execute({ action: "tap", x: 60, y: 120 }, ctx)).isError, true);
   assert.equal(calls.length, 0);
   await a.detach("one");
@@ -387,19 +381,19 @@ test("reuse an existing local ADB server, list USB and wireless devices, and pai
   }
 });
 
-test("revoking agent access removes its temporary screenshot even while preview stays open", async () => {
+test("handoff removes temporary screenshots while the preview stays open", async () => {
   const { androidAgent } = await import("../server/agent.ts");
   const { existsSync } = await import("node:fs");
   const a = androidAgent(),
     signal = new AbortController().signal;
   const png = Buffer.alloc(32);
   png.writeUInt32BE(0x89504e47);
-  a.attach("s", "w", signal, true, async () => png);
+  a.attach("s", "w", signal, async () => png);
   const ctx = { agent: { workspaceId: "w" }, signal };
   try {
     const { file } = JSON.parse((await a.tool.execute({ action: "screenshot" }, ctx)).text);
     assert.equal(existsSync(file), true);
-    await a.allow("s", false);
+    assert.ok(!(await a.tool.execute({ action: "handoff" }, ctx)).isError);
     assert.equal(existsSync(file), false);
   } finally {
     await a.detach("s");

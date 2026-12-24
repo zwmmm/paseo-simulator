@@ -23,10 +23,10 @@
 
 ## 安装
 
-在运行 Paseo 服务的 Mac 上开启插件功能，安装 Git 和 npm。插件使用服务账号的权限运行，安装前请检查源码。Paseo Simulator v0.1.4 要求 Paseo 0.21.0 或更高版本。
+在运行 Paseo 服务的 Mac 上开启插件功能，安装 Git 和 npm。插件使用服务账号的权限运行，安装前请检查源码。Paseo Simulator v0.1.5 要求 Paseo 0.21.0 或更高版本。
 
 ```sh
-paseo plugin add git:zwmmm/paseo-simulator --ref v0.1.4
+paseo plugin add git:zwmmm/paseo-simulator --ref v0.1.5
 paseo plugin ls paseo-simulator
 ```
 
@@ -48,7 +48,7 @@ paseo plugin ls paseo-simulator
 
 ## 让 Agent 测试
 
-在支持插件工具的前台会话中保持目标预览可见。经确认的 Android 模拟器默认允许控制。真机每次投屏都需在「更多」中授权当前工作区。同一平台只授权一台设备，可从原菜单撤销或断开预览。
+预览可见时，当前工作区内支持插件工具的前台 Agent 默认可控制 Android 模拟器、Android 真机和 iPhone。同一平台请只保留一台设备的预览。选择「更多 → 断开预览」即可停止控制。
 
 ### Android 模拟器和真机
 
@@ -66,11 +66,11 @@ paseo plugin ls paseo-simulator
 | 测试环境 | `device` 查看设备、调整主题、旋转、折叠状态或模拟器定位。释放时会尝试恢复设置，定位可能保留。 |
 | 文件 | `files` 列出交换目录，上传、推送或拉取文件。 |
 | 前台任务 | `task_run` 启动可见任务，用 `task_list`、`task_status`、`task_wait`、`task_steer` 和 `task_cancel` 查看、等待、补充指令或取消。 |
-| 结束 | `handoff` 交还控制权并撤销授权。`release` 结束任务，可导出临时 HTML 和 JSON 摘要。 |
+| 结束 | `handoff` 交还控制权，Agent 需等到重新连接预览后才能操作。`release` 结束任务，可导出临时 HTML 和 JSON 摘要。 |
 
 ### iPhone 真机
 
-`iphone_control` 仅操作当前工作区明确授权的 iPhone。用 `observe` 读取可见控件和坐标，再用 `tap`、`swipe`、`key` 或 `type` 操作。iOS 模拟器仅支持手动操作。
+`iphone_control` 仅操作当前工作区正在投屏的 iPhone。用 `observe` 读取可见控件和坐标，再用 `tap`、`swipe`、`key` 或 `type` 操作。iOS 模拟器仅支持手动操作。
 
 ## 测试数据和权限
 

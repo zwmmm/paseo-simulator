@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -9,7 +9,6 @@ import {
 } from "@getpaseo/plugin/client";
 import { Icon, useToast } from "@getpaseo/plugin/client/ui";
 import {
-  allowAgent,
   control,
   create,
   device,
@@ -37,8 +36,7 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
   const visible = useWindowVisible() && focused;
   const list = useRpc(listDevices),
     make = useRpc(create),
-    input = useRpc(control),
-    grant = useRpc(allowAgent);
+    input = useRpc(control);
   const toast = useToast();
   const [saved, remember] = useTabState(tab, storedDevice, null);
   const [active, start] = useState<Device>();
@@ -49,7 +47,6 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
   const [popup, setPopup] = useState<"devices" | "more" | "connect">();
   const [shot, setShot] = useState("");
   const [width, setWidth] = useState(0);
-  const deny = useRef(false);
   const catalog = useQuery({
     queryKey: ["paseo-simulator", host.id, platform],
     queryFn: () => list({ platform }),
@@ -94,7 +91,6 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
   }, [shot]);
   function begin(d: Device) {
     reset();
-    deny.current = !!d.physical;
     remember(d);
     setError("");
     start(d);
@@ -125,12 +121,6 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
     if (active && (d.id === active.id || (!d.physical && active.id === "avd:" + d.name))) return;
     stop();
     remember(d);
-  }
-  async function toggleAgent() {
-    if (!link) return;
-    const allowed = await grant({ session: link.session, allowed: !link.agentAllowed });
-    deny.current = !allowed;
-    connect((prev) => (prev?.session === link.session ? { ...prev, agentAllowed: allowed } : prev));
   }
   function button(
     label: string,
@@ -320,7 +310,6 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
             device={active}
             theme={theme}
             workspaceId={workspaceId}
-            disabled={deny.current}
             connected={connect}
             fail={stop}
             send={send}
@@ -393,7 +382,7 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
               <>
                 <Text style={{ ...muted, textAlign: "center" }}>
                   {selected.physical
-                    ? "投屏后可手动操作。Agent 控制默认关闭。"
+                    ? "投屏期间，本工作区的 Agent 可查看并操作手机。"
                     : selected.running
                     ? "设备已启动"
                     : "设备已关机"}
@@ -491,22 +480,9 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
                     {key("增大音量", "Volume2", "volume-up", true)}
                     {key("减小音量", "Volume1", "volume-down", true)}
                     {!android && key("切换静音", "BellOff", "mute", true)}
+                    {separator}
                   </>
                 )}
-                {(android || active?.physical) && link && (
-                  <>
-                    {android && separator}
-                    {button(
-                      link.agentAllowed ? "停止 Agent 控制" : "允许本工作区 Agent 控制",
-                      "Bot",
-                      toggleAgent,
-                      "row",
-                      "仅本次预览",
-                      link.agentAllowed
-                    )}
-                  </>
-                )}
-                {separator}
                 {button("断开预览", "CircleStop", () => stop(), "row")}
               </>
             )}

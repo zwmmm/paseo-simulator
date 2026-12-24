@@ -35,12 +35,11 @@ export const qrPair = defineSubscription({ name: "devices.qr", input: z.object({
 export const create = defineRpc({ name: "devices.create", input: z.object({ platform }), output: device });
 export const watchDevice = defineSubscription({
   name: "devices.watch",
-  input: target.extend({ name: z.string(), workspaceId: z.string().min(1), agentDisabled: z.boolean() }),
+  input: target.extend({ name: z.string(), workspaceId: z.string().min(1) }),
   event: z.union([
     z.instanceof(Uint8Array),
     z.object({
       session: z.string(),
-      agentAllowed: z.boolean(),
       screenRatio: z.number().positive().max(1).optional(),
     }),
   ]),
@@ -55,11 +54,6 @@ const action = z.discriminatedUnion("type", [
   z.object({ type: z.enum(["home", "back", "power", "volume-up", "volume-down", "mute", "app-switcher"]) }),
 ]);
 export type Action = z.infer<typeof action>;
-export const allowAgent = defineRpc({
-  name: "devices.agent",
-  input: z.object({ session: z.string().uuid(), allowed: z.boolean() }),
-  output: z.boolean(),
-});
 export const control = defineRpc({
   name: "devices.control",
   input: z.object({ session: z.string().uuid(), action }),
