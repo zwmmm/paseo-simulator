@@ -24,19 +24,20 @@ export type Connection = { session: string; capture: () => Promise<string> };
 type Props = {
   theme: PluginTheme;
   device: Device;
+  apk?: boolean;
   workspaceId: string;
   connected: (connection: Connection) => void;
   fail: (error: string) => void;
   send: (action: Action) => void;
   ready: (value: boolean) => void;
 };
-export function Live({ theme, device, workspaceId, connected, fail, send, ready }: Props) {
+export function Live({ theme, apk, device, workspaceId, connected, fail, send, ready }: Props) {
   const [box, setBox] = useState({ width: 0, height: 0 });
   const [image, setImage] = useState({ width: 0, height: 0 });
   const [video] = useState(() => player(setImage, fail));
   const status = useSubscription(
     watchDevice,
-    { platform: device.platform, id: device.id, name: device.name, workspaceId },
+    { apk, platform: device.platform, id: device.id, name: device.name, workspaceId },
     (event) => {
       if (event instanceof Uint8Array) video.receive(event);
       else {

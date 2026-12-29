@@ -35,7 +35,7 @@ export const qrPair = defineSubscription({ name: "devices.qr", input: z.object({
 export const create = defineRpc({ name: "devices.create", input: z.object({ platform }), output: device });
 export const watchDevice = defineSubscription({
   name: "devices.watch",
-  input: target.extend({ name: z.string(), workspaceId: z.string().min(1) }),
+  input: target.extend({ apk: z.boolean().optional(), name: z.string(), workspaceId: z.string().min(1) }),
   event: z.union([
     z.instanceof(Uint8Array),
     z.object({
@@ -59,3 +59,23 @@ export const control = defineRpc({
   input: z.object({ session: z.string().uuid(), action }),
   output: z.boolean(),
 });
+
+const workspaceId = z.string().min(1);
+const preview = z.object({ workspaceId, id: z.string().uuid() });
+export const checkApksim = defineRpc({
+  name: "apk.available",
+  input: z.object({}),
+  output: z.boolean(),
+});
+export const pickApk = defineRpc({
+  name: "apk.pick",
+  input: z.object({}),
+  output: z.union([z.string(), z.literal(false)]).nullable(),
+});
+export const startApk = defineRpc({
+  name: "apk.start",
+  input: z.object({ workspaceId, path: z.string().min(1).max(4096) }),
+  output: z.object({ id: z.string().uuid(), name: z.string() }).nullable(),
+});
+export const stopApk = defineRpc({ name: "apk.stop", input: preview, output: z.boolean() });
+export const holdApk = defineSubscription({ name: "apk.hold", input: preview, event: z.boolean() });

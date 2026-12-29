@@ -2,6 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { androidAgent, iphoneAgent } from "./server/agent";
 import {
+  checkApksim,
+  pickApk,
+  startApk,
+  stopApk,
+  holdApk,
   wifi,
   qrPair,
   control,
@@ -11,9 +16,11 @@ import {
   type Device,
 } from "./shared/contracts";
 import { createDevice, discover, devices, boot, selectTarget } from "./server/devices";
+import { previews, chooseApk, findApksim } from "./server/apksim";
 import type { Control } from "./server/stream";
 
 export default function contribute(server: PluginServerContext) {
+  const apps = previews();
   const android = androidAgent();
   const iphone = iphoneAgent();
   server.addHook("agent.open.before", async ({ request }) => {
@@ -24,7 +31,7 @@ export default function contribute(server: PluginServerContext) {
       !request.capabilities.tools
     )
       return;
-    const tools = [android.tool, iphone.tool].filter(
+    const tools = [android.tool, iphone.tool, apps.tool].filter(
       (tool) => !request.capabilities.disabledTools.includes(tool.name)
     );
     if (tools.length) return { ...request, tools: [...request.tools, ...tools] };
@@ -34,6 +41,14 @@ export default function contribute(server: PluginServerContext) {
       agent.id,
       outcome.kind === "completed" ? "done" : outcome.kind === "failed" ? "failed" : "stopped"
     );
+  });
+  server.handle(checkApksim, () => !!findApksim());
+  server.handle(pickApk, () => chooseApk());
+  server.handle(startApk, ({ workspaceId, path }) => apps.start(workspaceId, path));
+  server.handle(holdApk, ({ workspaceId, id }) => apps.get(workspaceId, id).retain());
+  server.handle(stopApk, async ({ workspaceId, id }) => {
+    await apps.get(workspaceId, id).stop();
+    return true;
   });
   const active = new Set<string>();
   const inputs = new Map<string, Control>();
@@ -55,10 +70,37 @@ export default function contribute(server: PluginServerContext) {
     await handle(action);
     return true;
   });
-  server.handle(watchDevice, async ({ platform, id, name, workspaceId }, { push, signal }) => {
+  server.handle(watchDevice, async ({ platform, id, name, workspaceId, apk }, { push, signal }) => {
+    const session = randomUUID();
+    function bind(handler: Control) {
+      let last = Promise.resolve();
+      inputs.set(session, (action) => {
+        const result = last.then(() => {
+          if (signal.aborted) throw new Error("连接已取消");
+          return handler(action);
+        });
+        last = result.catch(() => {});
+        return result;
+      });
+    }
+    if (apk) {
+      const app = apps.get(workspaceId, id);
+      try {
+        await app.stream(id, {
+          signal,
+          push,
+          ready: async (handler) => {
+            bind(handler);
+            await push({ session });
+          },
+        });
+      } finally {
+        inputs.delete(session);
+      }
+      return;
+    }
     const device = selectTarget(await devices(platform, signal), id);
     if (device.name !== name) throw new Error("设备已变化，请刷新列表");
-    const session = randomUUID();
     const key = platform + ":" + id;
     if (active.has(key)) throw new Error("设备正在另一个面板中预览");
     active.add(key);
@@ -81,15 +123,7 @@ export default function contribute(server: PluginServerContext) {
         transport: device.transport,
         connection: device.connection,
         ready: async (handler, command, iphoneCommand) => {
-          let last = Promise.resolve();
-          inputs.set(session, (action) => {
-            const result = last.then(() => {
-              if (signal.aborted) throw new Error("连接已取消");
-              return handler(action);
-            });
-            last = result.catch(() => {});
-            return result;
-          });
+          bind(handler);
           let screenRatio: number | undefined;
           if (iphoneCommand && platform === "ios" && device.physical) {
             iphone.attach(session, workspaceId, signal, iphoneCommand);
@@ -117,6 +151,6 @@ export default function contribute(server: PluginServerContext) {
   });
   return async () => {
     inputs.clear();
-    await Promise.all([android.close(), iphone.close()]);
+    await Promise.all([apps.close(), android.close(), iphone.close()]);
   };
 }

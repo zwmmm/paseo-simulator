@@ -40,7 +40,7 @@ export function androidAgent() {
   return deviceAgent(
     "Android",
     "android_control",
-    "Control the Android emulator or phone visible in this Paseo workspace. See the paseo-android-control skill for examples. " +
+    "Control the Android emulator or phone visible in this Paseo workspace. For standalone APK previews use apksim_connection instead. See the paseo-android-control skill for examples. " +
       "Start with action=connect and task (read_only=true for inspection). Use the returned element refs or physical pixel coordinates. " +
       "Use observe to refresh, tap(ref) or tap(x,y), type(text), swipe(direction), drag(from,to), pinch(scale), key, wait_for, read_list, batch(steps) or screenshot. " +
       "Find packages with apps, open one with launch(app), and read its logcat with logs(app,filter?,since?,level?). Use device for settings and files or app with operation for transfers or APK management. " +

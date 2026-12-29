@@ -1,23 +1,60 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
+import { z } from "zod";
 import { Platform } from "react-native";
+import { ApkPrompt, apkLauncher } from "./client/apk";
 import { SimulatorPanel } from "./client/panel";
 
 export default function contribute(client: PluginClientContext) {
   if (Platform.OS !== "web") return;
 
   const removers: Array<() => void | Promise<void>> = [];
+  const apk = apkLauncher(client);
+  removers.push(
+    client.addFilePanel({
+      id: "apk-preview",
+      title: "APK 预览",
+      icon: "Smartphone",
+      files: { extensions: ["apk"] },
+      Component: ({ file, theme, workspaceId }) => (
+        <ApkPrompt
+          key={file.path}
+          theme={theme}
+          path={file.path}
+          start={() => apk.open(workspaceId, file.path)}
+        />
+      ),
+    })
+  );
   for (const platform of ["ios", "android"] as const) {
     const id = platform + "-simulator";
     const title = (platform === "ios" ? "iOS" : "Android") + " 模拟器";
+    const panel = {
+      id,
+      title,
+      icon: "Smartphone",
+      locations: ["explorer", "workspace"] as const,
+      minWidth: 300,
+    };
     removers.push(
-      client.addWorkspacePanel({
-        id,
-        title,
-        icon: "Smartphone",
-        locations: ["explorer", "workspace"],
-        minWidth: 300,
-        Component: (props) => <SimulatorPanel {...props} platform={platform} />,
-      })
+      platform === "android"
+        ? client.addWorkspacePanel({
+            ...panel,
+            params: z.object({ previewId: z.string().uuid().optional(), name: z.string().optional() }),
+            identity: ({ previewId }) => previewId ?? id,
+            Component: (props) => (
+              <SimulatorPanel
+                {...props}
+                platform={platform}
+                openApk={apk.open}
+                previewId={props.params.previewId}
+                apkName={props.params.name}
+              />
+            ),
+          })
+        : client.addWorkspacePanel({
+            ...panel,
+            Component: (props) => <SimulatorPanel {...props} platform={platform} openApk={apk.open} />,
+          })
     );
     removers.push(
       client.addCommandCenterItem({
@@ -33,6 +70,7 @@ export default function contribute(client: PluginClientContext) {
     );
   }
   return async () => {
+    await apk.close();
     for (const remove of removers) await remove();
   };
 }

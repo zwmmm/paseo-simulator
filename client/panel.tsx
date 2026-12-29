@@ -9,6 +9,7 @@ import {
 } from "@getpaseo/plugin/client";
 import { Icon, useToast } from "@getpaseo/plugin/client/ui";
 import {
+  pickApk,
   control,
   create,
   device,
@@ -16,41 +17,54 @@ import {
   type Action,
   type Device,
 } from "../shared/contracts";
+import { ApkPrompt, type OpenApk } from "./apk";
 import { Live, type Connection } from "./live";
 import { Connect, ConnectIphone } from "./connect";
 import { preferredDevice } from "./devices";
 import { useWindowVisible } from "./web";
 
-type Props = PluginWorkspacePanelProps & { platform: Device["platform"] };
+type Props = PluginWorkspacePanelProps & { platform: Device["platform"]; openApk: OpenApk; previewId?: string; apkName?: string };
 type Key = Exclude<Action["type"], "touch">;
 const storedDevice = device.nullable();
 
-export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform }: Props) {
+export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform, openApk, previewId, apkName }: Props) {
   const c = theme.colors,
     android = platform === "android",
     base = theme.fontSize?.base ?? 14,
     small = theme.fontSize?.sm ?? 12;
   const title = android ? "Android" : "iOS";
   const ConnectionGuide = android ? Connect : ConnectIphone;
-  const focused = useWorkspaceLayout(workspaceId, (s) => s.panes.some((p) => p.activeTabId === tab.id));
-  const visible = useWindowVisible() && focused;
+  const [width, setWidth] = useState(0);
+  const focused = useWorkspaceLayout(workspaceId, (s) =>
+    s.panes.some((p) => p.activeTabId === tab.id && (p.kind !== "explorer" || s.explorer.visible))
+  );
+  // Retained workspaces keep their active tab while display:none collapses its layout.
+  const visible = useWindowVisible() && focused && (!previewId || width > 0);
   const list = useRpc(listDevices),
     make = useRpc(create),
     input = useRpc(control);
   const toast = useToast();
   const [saved, remember] = useTabState(tab, storedDevice, null);
-  const [active, start] = useState<Device>();
+  const layoutApi = useWorkspaceLayout(workspaceId);
+  const pick = useRpc(pickApk);
+  const [path, setPath] = useState<string | false | null>(null);
+  const cancelApk = useCallback(() => setPath(null), []);
+  const [active, start] = useState<Device | undefined>(() => previewId
+    ? { id: previewId, name: apkName || "APK", running: true, platform }
+    : undefined);
+  useEffect(() => {
+    if (previewId) tab.setTitle(apkName || "APK");
+  }, [previewId, apkName, tab.setTitle]);
   const [link, connect] = useState<Connection>();
   const [ready, show] = useState(false);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [popup, setPopup] = useState<"devices" | "more" | "connect">();
   const [shot, setShot] = useState("");
-  const [width, setWidth] = useState(0);
   const catalog = useQuery({
     queryKey: ["paseo-simulator", host.id, platform],
     queryFn: () => list({ platform }),
-    enabled: visible && !active,
+    enabled: visible && !active && !previewId,
     retry: false,
     staleTime: 3000,
   });
@@ -226,11 +240,18 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
         ? "无法连接本机 ADB。请在运行 Paseo 服务的 Mac 上安装 Android SDK Platform-Tools，在终端运行 adb version 检查安装。自定义路径请检查 PASEO_ADB。"
         : "请检查 Xcode 和运行时。"
       : "");
-  const waiting = catalog.isPending && !active;
+  const waiting = catalog.isPending && !active && !previewId;
+  function disconnect() {
+    if (previewId) layoutApi.close(tab.id);
+    else stop();
+  }
+  if (path !== null) return (
+    <ApkPrompt theme={theme} path={path} start={(file) => openApk(workspaceId, file)} cancel={cancelApk} />
+  );
   const spinner = <ActivityIndicator size="small" color={c.foregroundMuted} />;
   return (
     <View
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      onLayout={({ nativeEvent: { layout } }) => setWidth(layout.height > 0 ? layout.width : 0)}
       style={{ flex: 1, backgroundColor: c.surface0 }}
     >
       <View
@@ -245,7 +266,7 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="切换设备"
-          disabled={busy}
+          disabled={busy || !!previewId}
           onPress={() => {
             if (popup !== "devices") void catalog.refetch();
             setPopup(popup === "devices" ? undefined : "devices");
@@ -269,22 +290,23 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
             style={{ color: c.foreground, fontSize: base, fontWeight: "600", flexShrink: 1 }}
             numberOfLines={1}
           >
-            {name}
+            {previewId ? apkName || "APK" : name}
           </Text>
-          {width > 405 && nameDetail && (
+          {!previewId && width > 405 && nameDetail && (
             <Text style={muted} numberOfLines={1}>
               {nameDetail}
             </Text>
           )}
           <View style={{ flex: 1 }} />
-          <Icon name="ChevronDown" size={14} color={c.foregroundMuted} />
+          {!previewId && <Icon name="ChevronDown" size={14} color={c.foregroundMuted} />}
         </Pressable>
+        {android && !active && !previewId && !busy && button("打开 APK", "FolderOpen", async () => setPath(await pick({})), "main")}
         {ready && link ? (
           <>
             {android && key("返回", "ArrowLeft", "back")}
-            {key("主屏幕", "House", "home")}
+            {!previewId && key("主屏幕", "House", "home")}
             {button("截图", "Camera", async () => setShot(await link.capture()))}
-            {button("更多", "Ellipsis", () => setPopup(popup === "more" ? undefined : "more"))}
+            {previewId ? button("停止预览", "CircleStop", disconnect) : button("更多", "Ellipsis", () => setPopup(popup === "more" ? undefined : "more"))}
           </>
         ) : busy ? (
           <>
@@ -292,7 +314,7 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
             <Text style={muted}>{creating ? "正在创建…" : active?.physical ? "正在连接…" : "正在启动…"}</Text>
           </>
         ) : (
-          button("刷新设备", "RefreshCw", refresh)
+          previewId ? button("停止预览", "X", disconnect) : button("刷新设备", "RefreshCw", refresh)
         )}
       </View>
       <View
@@ -307,6 +329,7 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
         {active && visible && (
           <Live
             key={active.id}
+            apk={!!previewId}
             device={active}
             theme={theme}
             workspaceId={workspaceId}
@@ -366,7 +389,7 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
                     </Text>
                   </View>
                 </View>
-                {button("取消", "X", () => stop(), "main")}
+                {button("取消", "X", disconnect, "main")}
               </>
             ) : waiting || creating ? (
               spinner
@@ -375,7 +398,7 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
                 <Text selectable style={{ ...muted, textAlign: "center" }}>
                   {fault}
                 </Text>
-                {button("刷新设备", "RefreshCw", refresh, "main")}
+                {previewId ? button("停止预览", "X", disconnect, "main") : button("刷新设备", "RefreshCw", refresh, "main")}
                 {!android && button("连接真机", "Smartphone", () => setPopup("connect"), "main")}
               </>
             ) : selected ? (
