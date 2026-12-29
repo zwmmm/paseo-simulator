@@ -67,6 +67,11 @@ export const checkApksim = defineRpc({
   input: z.object({}),
   output: z.boolean(),
 });
+export const apkInfo = defineRpc({
+  name: "apk.info",
+  input: z.object({ path: z.string().min(1).max(4096) }),
+  output: z.object({ name: z.string(), icon: z.string().optional() }),
+});
 export const pickApk = defineRpc({
   name: "apk.pick",
   input: z.object({}),

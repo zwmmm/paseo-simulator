@@ -171,7 +171,7 @@ export async function boot(device: Device, signal: AbortSignal) {
     return device.id;
   }
   const { androidProperty } = await import("./adb");
-  const proc = spawn(emulator, ["-avd", device.name, "-no-window", "-no-audio"], {
+  const proc = spawn(emulator, ["-avd", device.name, "-no-window", "-no-audio", "-gpu", "host"], {
     detached: true,
     stdio: "ignore",
   });

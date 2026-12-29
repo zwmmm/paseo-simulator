@@ -13,20 +13,30 @@ export async function* avccPackets(source: AsyncIterable<Buffer> | Iterable<Buff
   if (rest.length) throw new Error("视频流提前中断");
 }
 
-// Only sample delta sizes. An IDR after retuning does not indicate motion.
 export function idleRate() {
   let quiet = 0,
-    slow = false;
-  return (event: number | "input") => {
-    if (event === "input" || event >= 450) {
+    slow = false,
+    refinements = 0;
+  return (event: number | "input" | "keyframe") => {
+    // Baguette sends several large deltas after a keyframe even on a static screen.
+    if (event === "keyframe") {
+      refinements = slow ? 7 : 0;
+      return;
+    }
+    if (event !== "input" && refinements > 0) {
+      refinements--;
+      return;
+    }
+    if (event === "input" || event >= 3000) {
+      refinements = 0;
       quiet = 0;
       if (slow) {
         slow = false;
-        return 30;
+        return 60;
       }
     } else if (!slow) {
-      quiet = event < 220 ? quiet + 1 : 0;
-      if (quiet >= 45) {
+      quiet = event < 800 ? quiet + 1 : 0;
+      if (quiet >= 90) {
         slow = true;
         return 6;
       }

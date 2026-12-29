@@ -11,7 +11,7 @@ import { point } from "../shared/video";
 import { cache, run } from "./devices";
 import type { Stream } from "./stream";
 
-export const streamAndroid: Stream = async (serial, { signal, push, ready, transport }) => {
+export const streamAndroid: Stream = async (serial, { signal, push, ready, transport, connection }) => {
   const bytes = await readFile(join(cache, "scrcpy-server-v3.3.3"));
   if (
     createHash("sha256").update(bytes).digest("hex") !==
@@ -53,9 +53,9 @@ export const streamAndroid: Stream = async (serial, { signal, push, ready, trans
         audio: false,
         control: true,
         videoCodec: "h264",
-        maxSize: 960,
-        maxFps: 30,
-        videoBitRate: 1500000,
+        maxSize: 0,
+        maxFps: 60,
+        videoBitRate: connection === "Wi-Fi" ? 4_000_000 : 8_000_000,
         powerOn: false,
         clipboardAutosync: false,
         tunnelForward: true,

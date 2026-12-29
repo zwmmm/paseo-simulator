@@ -45,6 +45,16 @@ test("use only the displayed rectangle and clamp captured drags to valid pixel i
   assert.deepEqual(point(1.4, -0.2, 393, 852), { x: 392, y: 0 });
 });
 
+test("preview samples at display density without enlarging the original frame", async () => {
+  const { displaySize } = await import("../shared/video.ts");
+  const frame = { width: 1232, height: 2672 };
+  assert.deepEqual(displaySize(280, 607, 1, frame), { width: 280, height: 607, twoPass: true });
+  assert.deepEqual(displaySize(280, 607, 2, frame), { width: 560, height: 1214, twoPass: true });
+  assert.deepEqual(displaySize(400, 867, 1.5, frame), { width: 600, height: 1301, twoPass: true });
+  assert.deepEqual(displaySize(400, 867, 2, frame), { width: 800, height: 1734, twoPass: false });
+  assert.deepEqual(displaySize(720, 1562, 2, frame), { ...frame, twoPass: false });
+});
+
 test("show a running external AVD once and keep all running instances addressable", () => {
   const result = androidTargets(
     ["Pixel", "Tablet"],
@@ -101,10 +111,24 @@ test("static video slows down once, then input or a visual change restores full 
     if (change) events.push(change);
   }
   assert.deepEqual(events, [6]);
-  assert.equal(rate(6800), 30);
+  assert.equal(rate(6800), 60);
   assert.equal(rate(8000), undefined);
   for (let i = 0; i < 100; i++) rate(95);
-  assert.equal(rate("input"), 30);
+  assert.equal(rate("input"), 60);
+});
+
+test("native iOS idle frames and keyframe refinements stay quiet until input or motion", async () => {
+  const { idleRate } = await import("../server/frames.ts");
+  for (const wake of ["input", 6800]) {
+    const rate = idleRate();
+    const changes = Array.from({ length: 120 }, () => rate(390)).filter(Boolean);
+    assert.deepEqual(changes, [6]);
+    for (const packet of ["keyframe", 15088, 22118, 5382, 2464, 1108, 661, 521, 480, 457]) {
+      assert.equal(rate(packet), undefined);
+    }
+    if (wake === "input") rate("keyframe");
+    assert.equal(rate(wake), 60);
+  }
 });
 
 test("choose a compatible phone from the latest installed iOS runtime", async () => {

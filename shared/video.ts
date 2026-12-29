@@ -63,6 +63,12 @@ export function frameLayout(w: number, h: number, videoWidth: number, videoHeigh
   return { ...screen, padding };
 }
 
+export function displaySize(w: number, h: number, scale: number, frame: { width: number; height: number }) {
+  const width = Math.min(frame.width, Math.round(w * scale));
+  const height = Math.min(frame.height, Math.round(h * scale));
+  return { width, height, twoPass: frame.width > 2 * width && frame.height > 2 * height };
+}
+
 export function point(x: number, y: number, width: number, height: number) {
   const pixel = (v: number, size: number) => Math.min(size - 1, Math.max(0, Math.round(v * size)));
   return { x: pixel(x, width), y: pixel(y, height) };

@@ -1,15 +1,16 @@
 import { createElement, Fragment, useSyncExternalStore, type PointerEvent } from "react";
 import { Platform } from "react-native";
-import { avcCodec, iphoneConfig, panelPoint, videoInsets } from "../shared/video";
+import { avcCodec, displaySize, iphoneConfig, panelPoint, videoInsets } from "../shared/video";
 import type { Action } from "../shared/contracts";
 
 type Frame = { displayWidth: number; displayHeight: number; timestamp: number; close(): void };
 type Bitmap = { width: number; height: number; close(): void };
+const canvasOptions = { alpha: false, willReadFrequently: false };
 type Canvas = {
   width: number;
   height: number;
-  getContext(kind: "2d"): {
-    drawImage(frame: Frame | Bitmap, x: number, y: number): void;
+  getContext(kind: "2d", options: typeof canvasOptions): {
+    drawImage(frame: Frame | Bitmap | Canvas, x: number, y: number, width?: number, height?: number): void;
     save(): void;
     restore(): void;
     translate(x: number, y: number): void;
@@ -19,8 +20,14 @@ type Canvas = {
   setPointerCapture(id: number): void;
   toBlob(ready: (blob: Blob | null) => void, type: string): void;
 };
+type DecoderConfig = {
+  codec: string;
+  optimizeForLatency: boolean;
+  description?: Uint8Array;
+  hardwareAcceleration?: "prefer-hardware";
+};
 type Decoder = {
-  configure(config: { codec: string; optimizeForLatency: boolean; description?: Uint8Array }): void;
+  configure(config: DecoderConfig): void;
   decode(chunk: unknown): void;
   state: string;
   close(): void;
@@ -28,12 +35,16 @@ type Decoder = {
 type WebCodecs = {
   Blob: new (parts: Uint8Array[], options: { type: string }) => Blob;
   createImageBitmap?: (blob: Blob) => Promise<Bitmap>;
-  VideoDecoder: new (callbacks: { output: (frame: Frame) => void; error: (error: Error) => void }) => Decoder;
+  VideoDecoder: {
+    new (callbacks: { output: (frame: Frame) => void; error: (error: Error) => void }): Decoder;
+    isConfigSupported(config: DecoderConfig): Promise<{ supported: boolean }>;
+  };
   EncodedVideoChunk: new (init: { type: "key" | "delta"; timestamp: number; data: Uint8Array }) => unknown;
 };
 type Size = { width: number; height: number };
 
 declare const document: {
+  createElement(name: "canvas"): Canvas;
   createElement(name: "a"): { href: string; download: string; click(): void };
   hidden: boolean;
   addEventListener(name: string, f: () => void): void;
@@ -54,7 +65,10 @@ export function useWindowVisible() {
 
 export function player(resize: (size: Size) => void, fail: (message: string) => void) {
   let canvas: Canvas | null = null;
+  let display: Canvas | null = null;
+  let sample: Canvas | undefined;
   let decoder: Decoder | undefined;
+  let pending: ((packet: Uint8Array) => void) | undefined;
   let latest = 0,
     lastStill = 0;
   let annex: Uint8Array | undefined;
@@ -73,9 +87,28 @@ export function player(resize: (size: Size) => void, fail: (message: string) => 
   };
   const close = () => {
     latest++;
+    pending = undefined;
     if (decoder && decoder.state !== "closed") decoder.close();
     decoder = undefined;
   };
+  function present() {
+    if (!canvas || !display) return;
+    if (sample) sample.getContext("2d", canvasOptions).drawImage(canvas, 0, 0, sample.width, sample.height);
+    display.getContext("2d", canvasOptions).drawImage(sample ?? canvas, 0, 0, display.width, display.height);
+  }
+  function fit(w: number, h: number, scale: number) {
+    if (!canvas || !display) return;
+    const { width, height, twoPass } = displaySize(w, h, scale, canvas);
+    display.width = width;
+    display.height = height;
+    // A single large reduction skips thin strokes. Average a 2x image into the display pixels.
+    if (twoPass) {
+      sample ??= document.createElement("canvas");
+      sample.width = 2 * width;
+      sample.height = 2 * height;
+    } else sample = undefined;
+    present();
+  }
   const output = (frame: Frame) => {
     try {
       if (!canvas || frame.timestamp < lastStill) return;
@@ -89,7 +122,7 @@ export function player(resize: (size: Size) => void, fail: (message: string) => 
         canvas.height = height;
         resize({ width, height });
       }
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d", canvasOptions);
       if (turn) {
         ctx.save();
         ctx.translate(turn < 3 ? width : 0, turn > 1 ? height : 0);
@@ -97,6 +130,7 @@ export function player(resize: (size: Size) => void, fail: (message: string) => 
       }
       ctx.drawImage(frame, -x, -y);
       if (turn) ctx.restore();
+      present();
     } finally {
       frame.close();
     }
@@ -120,12 +154,38 @@ export function player(resize: (size: Size) => void, fail: (message: string) => 
           error: (e) =>
             fail(tag === 5 ? "无法解码 iPhone 的 HEVC 画面，请检查桌面端硬件解码支持。" : e.message),
         });
-        decoder.configure({
+        const config: DecoderConfig = {
           ...(tag === 5
             ? iphoneConfig(data)
             : { codec: avcCodec(data), ...(annex ? {} : { description: data }) }),
           optimizeForLatency: true,
-        });
+        };
+        const hardware: DecoderConfig = { ...config, hardwareAcceleration: "prefer-hardware" };
+        const current = decoder;
+        const queue: Uint8Array[] = [];
+        const start = (supported: boolean) => {
+          if (decoder !== current || !pending) return;
+          pending = undefined;
+          try {
+            current.configure(supported ? hardware : config);
+            for (const packet of queue) receive(packet);
+          } catch (e) {
+            fail(String(e));
+          }
+        };
+        // Keep the first keyframe, but don't let a slow capability check stall the stream.
+        pending = (packet) => {
+          queue.push(packet);
+          if (queue.length >= 6) start(false);
+        };
+        void VideoDecoder.isConfigSupported(hardware).then(
+          ({ supported }) => start(supported),
+          () => start(false)
+        );
+        return;
+      }
+      if (pending) {
+        pending(packet);
         return;
       }
       if (!decoder || decoder.state !== "configured") return;
@@ -139,7 +199,8 @@ export function player(resize: (size: Size) => void, fail: (message: string) => 
             try {
               if (latest !== timestamp || !canvas) return;
               if (bitmap.width !== canvas.width || bitmap.height !== canvas.height) return;
-              canvas.getContext("2d").drawImage(bitmap, 0, 0);
+              canvas.getContext("2d", canvasOptions).drawImage(bitmap, 0, 0);
+              present();
               lastStill = timestamp;
             } finally {
               bitmap.close();
@@ -174,7 +235,10 @@ export function player(resize: (size: Size) => void, fail: (message: string) => 
     }
   }
   const ref = (node: Canvas | null) => {
-    canvas = node;
+    display = node;
+    // Keep original pixels for screenshots and redraws when the panel changes size.
+    canvas = node ? document.createElement("canvas") : null;
+    if (!node) sample = undefined;
   };
   async function capture() {
     if (Platform.OS !== "web" || !canvas) throw new Error("未连接模拟器");
@@ -194,14 +258,14 @@ export function player(resize: (size: Size) => void, fail: (message: string) => 
   function view(size: Size, send: (a: Action) => void, colors: { foreground: string; surface0: string }) {
     if (Platform.OS !== "web") return null;
     const touch = (phase: "down" | "move" | "up") => (e: PointerEvent) => {
-      if (!canvas || !e.isPrimary || !size.width) return;
+      if (!display || !e.isPrimary || !size.width) return;
       if (phase === "down") {
         if (e.button !== 0 || pointer !== undefined) return;
         pointer = e.pointerId;
-        canvas.setPointerCapture(pointer);
+        display.setPointerCapture(pointer);
       }
       if (pointer !== undefined && e.pointerId !== pointer) return;
-      const r = canvas.getBoundingClientRect();
+      const r = display.getBoundingClientRect();
       if (dot) {
         dot.style.transform =
           "translate(" +
@@ -272,5 +336,5 @@ export function player(resize: (size: Size) => void, fail: (message: string) => 
   function setScreenRatio(ratio: number) {
     screenRatio = ratio;
   }
-  return { close, receive, view, capture, setScreenRatio };
+  return { close, receive, view, capture, fit, setScreenRatio };
 }

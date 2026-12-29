@@ -146,6 +146,7 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
   ) {
     const main = mode === "main",
       row = mode === "row";
+    const closePreview = mode === "icon" && fn === disconnect;
     const color = main ? c.surface0 : row ? c.foreground : c.foregroundMuted;
     return (
       <Pressable
@@ -173,7 +174,7 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
           opacity: main && state.pressed ? 0.8 : 1,
         })}
       >
-        <Icon name={icon} size={16} color={color} />
+        <Icon name={icon} size={closePreview ? 20 : 16} color={color} />
         {mode !== "icon" && (
           <View style={row ? { flex: 1 } : undefined}>
             <Text style={{ color, fontSize: base, fontWeight: main ? "600" : "500" }} numberOfLines={1}>
@@ -246,7 +247,7 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
     else stop();
   }
   if (path !== null) return (
-    <ApkPrompt theme={theme} path={path} start={(file) => openApk(workspaceId, file)} cancel={cancelApk} />
+    <ApkPrompt theme={theme} path={path} start={(file, name) => openApk(workspaceId, file, name)} cancel={cancelApk} />
   );
   const spinner = <ActivityIndicator size="small" color={c.foregroundMuted} />;
   return (
@@ -306,7 +307,7 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
             {android && key("返回", "ArrowLeft", "back")}
             {!previewId && key("主屏幕", "House", "home")}
             {button("截图", "Camera", async () => setShot(await link.capture()))}
-            {previewId ? button("停止预览", "CircleStop", disconnect) : button("更多", "Ellipsis", () => setPopup(popup === "more" ? undefined : "more"))}
+            {!previewId && button("更多", "Ellipsis", () => setPopup(popup === "more" ? undefined : "more"))}
           </>
         ) : busy ? (
           <>
@@ -314,8 +315,9 @@ export function SimulatorPanel({ theme, layout, host, tab, workspaceId, platform
             <Text style={muted}>{creating ? "正在创建…" : active?.physical ? "正在连接…" : "正在启动…"}</Text>
           </>
         ) : (
-          previewId ? button("停止预览", "X", disconnect) : button("刷新设备", "RefreshCw", refresh)
+          !previewId && button("刷新设备", "RefreshCw", refresh)
         )}
+        {previewId && <span title="停止预览">{button("停止预览", "X", disconnect)}</span>}
       </View>
       <View
         style={{

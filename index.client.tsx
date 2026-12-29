@@ -20,7 +20,7 @@ export default function contribute(client: PluginClientContext) {
           key={file.path}
           theme={theme}
           path={file.path}
-          start={() => apk.open(workspaceId, file.path)}
+          start={(path, name) => apk.open(workspaceId, path, name)}
         />
       ),
     })

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { androidAgent, iphoneAgent } from "./server/agent";
 import {
+  apkInfo,
   checkApksim,
   pickApk,
   startApk,
@@ -17,6 +18,7 @@ import {
 } from "./shared/contracts";
 import { createDevice, discover, devices, boot, selectTarget } from "./server/devices";
 import { previews, chooseApk, findApksim } from "./server/apksim";
+import { readApkInfo } from "./server/apk-info";
 import type { Control } from "./server/stream";
 
 export default function contribute(server: PluginServerContext) {
@@ -43,6 +45,7 @@ export default function contribute(server: PluginServerContext) {
     );
   });
   server.handle(checkApksim, () => !!findApksim());
+  server.handle(apkInfo, ({ path }) => readApkInfo(path));
   server.handle(pickApk, () => chooseApk());
   server.handle(startApk, ({ workspaceId, path }) => apps.start(workspaceId, path));
   server.handle(holdApk, ({ workspaceId, id }) => apps.get(workspaceId, id).retain());

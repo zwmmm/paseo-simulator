@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { useWindowDimensions, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useSubscription } from "@getpaseo/plugin/client";
 import { watchDevice, type Action, type Device } from "../shared/contracts";
@@ -35,6 +35,7 @@ export function Live({ theme, apk, device, workspaceId, connected, fail, send, r
   const [box, setBox] = useState({ width: 0, height: 0 });
   const [image, setImage] = useState({ width: 0, height: 0 });
   const [video] = useState(() => player(setImage, fail));
+  const { scale } = useWindowDimensions();
   const status = useSubscription(
     watchDevice,
     { apk, platform: device.platform, id: device.id, name: device.name, workspaceId },
@@ -64,6 +65,9 @@ export function Live({ theme, apk, device, workspaceId, connected, fail, send, r
     return () => clearTimeout(timer);
   }, [image.width, device, fail, ready]);
   const { padding, width, height } = frameLayout(box.width, box.height, image.width || 1, image.height || 1);
+  useLayoutEffect(() => {
+    if (image.width && width && height) video.fit(width, height, scale);
+  }, [image, video, width, height, scale]);
   const radius = Math.round(Math.min(width, height) * 0.112);
   const corners = (inset: number) =>
     device.platform === "android"

@@ -37,14 +37,14 @@ export const streamIos: Stream = async (udid, { signal, push, ready }) => {
     "--format",
     "avcc",
     "--scale",
-    "3",
+    "1",
     "--fps",
-    "30",
+    "60",
     "--bitrate",
-    "1500000",
+    "8000000",
   ]);
   const rate = idleRate();
-  function tune(event: number | "input") {
+  function tune(event: number | "input" | "keyframe") {
     const fps = rate(event);
     if (fps) video.stdin.write(JSON.stringify({ cmd: "set_fps", fps }) + "\n");
   }
@@ -96,6 +96,7 @@ export const streamIos: Stream = async (udid, { signal, push, ready }) => {
     });
     for await (const packet of avccPackets(video.stdout)) {
       if (signal.aborted) break;
+      if (packet[0] === 2) tune("keyframe");
       if (packet[0] === 3) tune(packet.length);
       if (packet[0] !== 4) await push(packet);
     }
