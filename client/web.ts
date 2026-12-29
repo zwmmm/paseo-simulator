@@ -3,12 +3,13 @@ import { Platform } from "react-native";
 import { avcCodec, iphoneConfig, panelPoint, videoInsets } from "../shared/video";
 import type { Action } from "../shared/contracts";
 
-type Frame = { displayWidth: number; displayHeight: number; close(): void };
+type Frame = { displayWidth: number; displayHeight: number; timestamp: number; close(): void };
+type Bitmap = { width: number; height: number; close(): void };
 type Canvas = {
   width: number;
   height: number;
   getContext(kind: "2d"): {
-    drawImage(frame: Frame, x: number, y: number): void;
+    drawImage(frame: Frame | Bitmap, x: number, y: number): void;
     save(): void;
     restore(): void;
     translate(x: number, y: number): void;
@@ -25,6 +26,8 @@ type Decoder = {
   close(): void;
 };
 type WebCodecs = {
+  Blob: new (parts: Uint8Array[], options: { type: string }) => Blob;
+  createImageBitmap?: (blob: Blob) => Promise<Bitmap>;
   VideoDecoder: new (callbacks: { output: (frame: Frame) => void; error: (error: Error) => void }) => Decoder;
   EncodedVideoChunk: new (init: { type: "key" | "delta"; timestamp: number; data: Uint8Array }) => unknown;
 };
@@ -52,6 +55,8 @@ export function useWindowVisible() {
 export function player(resize: (size: Size) => void, fail: (message: string) => void) {
   let canvas: Canvas | null = null;
   let decoder: Decoder | undefined;
+  let latest = 0,
+    lastStill = 0;
   let annex: Uint8Array | undefined;
   let screenRatio: number | undefined;
   let turn = 0,
@@ -67,12 +72,13 @@ export function player(resize: (size: Size) => void, fail: (message: string) => 
     if (dot) dot.style.opacity = "0";
   };
   const close = () => {
+    latest++;
     if (decoder && decoder.state !== "closed") decoder.close();
     decoder = undefined;
   };
   const output = (frame: Frame) => {
     try {
-      if (!canvas) return;
+      if (!canvas || frame.timestamp < lastStill) return;
       const { x, y } = videoInsets(frame.displayWidth, frame.displayHeight, screenRatio);
       const w = Math.min(panelWidth || frame.displayWidth, frame.displayWidth) - 2 * x;
       const h = Math.min(panelHeight || frame.displayHeight, frame.displayHeight) - 2 * y;
@@ -97,7 +103,7 @@ export function player(resize: (size: Size) => void, fail: (message: string) => 
   };
   function receive(packet: Uint8Array) {
     if (Platform.OS !== "web") return;
-    const { VideoDecoder, EncodedVideoChunk } = globalThis as unknown as WebCodecs;
+    const { VideoDecoder, EncodedVideoChunk, createImageBitmap, Blob } = globalThis as unknown as WebCodecs;
     if (!VideoDecoder || !EncodedVideoChunk) {
       fail("当前环境不支持 WebCodecs，请使用 Paseo 桌面版");
       return;
@@ -123,6 +129,26 @@ export function player(resize: (size: Size) => void, fail: (message: string) => 
         return;
       }
       if (!decoder || decoder.state !== "configured") return;
+      const timestamp = Math.max(latest + 1, Math.round(performance.now() * 1000));
+      latest = timestamp;
+      // The APK still and video decode independently. A late result must not replace newer pixels.
+      if (tag === 8) {
+        if (!createImageBitmap) return;
+        void createImageBitmap(new Blob([data], { type: "image/png" })).then(
+          (bitmap) => {
+            try {
+              if (latest !== timestamp || !canvas) return;
+              if (bitmap.width !== canvas.width || bitmap.height !== canvas.height) return;
+              canvas.getContext("2d").drawImage(bitmap, 0, 0);
+              lastStill = timestamp;
+            } finally {
+              bitmap.close();
+            }
+          },
+          () => {} // Keep the last video frame if the optional still cannot be decoded.
+        );
+        return;
+      }
       if (tag === 6 || tag === 7) {
         if (data.length < 6 || data[0] > 3) throw new Error("iPhone 视频帧格式异常");
         turn = data[0];
@@ -139,7 +165,7 @@ export function player(resize: (size: Size) => void, fail: (message: string) => 
       decoder.decode(
         new EncodedVideoChunk({
           type: tag === 2 || tag === 6 ? "key" : "delta",
-          timestamp: Math.round(performance.now() * 1000),
+          timestamp,
           data,
         })
       );

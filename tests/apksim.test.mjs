@@ -114,6 +114,14 @@ test("apksim separates Annex B configuration from the IDR and preserves deltas",
   assert.deepEqual([...apkPackets(Buffer.concat([h, Buffer.from([0, 0, 1, 65])]))[0]], [3, 0, 0, 1, 65]);
 });
 
+test("a lossless APK still travels separately from the H.264 stream", () => {
+  const header = Buffer.alloc(21);
+  header[20] = 2;
+  const png = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+  const packets = apkPackets(Buffer.concat([header, png]));
+  assert.deepEqual(packets, [Buffer.concat([Buffer.of(8), png])]);
+});
+
 test("a restored preview cannot launch a process", () => {
   assert.throws(() => previews().get("workspace", "missing"), /结束/);
 });

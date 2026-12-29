@@ -72,6 +72,7 @@ export function apkPackets(frame: Buffer) {
   if (frame.length <= 21) throw new Error("APK 视频帧不完整");
   const data = frame.subarray(21);
   const packet = (tag: number, bytes: Buffer) => Buffer.concat([Buffer.from([tag]), bytes]);
+  if (frame[20] === 2) return [packet(8, data)];
   if (!frame[20]) return [packet(3, data)];
   const prefix = Buffer.from([0, 0, 1]);
   let start = -1;
@@ -118,6 +119,8 @@ function launch(binary: string, path: string, workspaceId: string, remove: () =>
           "--no-defaults",
           "--no-sandbox",
           "--headless",
+          "--device",
+          "411x891@3",
           "--control",
           "auto",
           "--control-token-file",
@@ -206,11 +209,12 @@ function launch(binary: string, path: string, workspaceId: string, remove: () =>
     input.on("close", () => video.destroy());
     try {
       await Promise.all([video, input].map((s) => command(s, "auth " + token)));
-      await command(video, "stream 80 h264 1500 bars", "ok stream h264");
+      await command(video, "stream 80 h264 8000 still bars", "ok stream h264");
       video.setTimeout(25000);
       let width = 0,
         height = 0;
-      for await (const frame of avccPackets(video)) {
+      // A high-detail 3x PNG can approach the 13 MB raw pixel size.
+      for await (const frame of avccPackets(video, 16 * 1024 * 1024)) {
         if (signal.aborted || lifetime.signal.aborted) return;
         const packets = apkPackets(frame);
         const first = !width;

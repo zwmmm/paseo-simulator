@@ -122,9 +122,7 @@ export function ApkPrompt({
           <Text selectable style={{ color: c.foreground, fontWeight: "600" }}>
             {path}
           </Text>
-          <Text style={{ color: c.foregroundMuted }}>
-            仅运行可信 APK。apksim 将关闭沙箱，本地代码可访问你的文件。隐藏面板后，本工作区的本机 Agent 仍可操作应用。停止预览才会结束访问。
-          </Text>
+          <Text style={{ color: c.foregroundMuted }}>使用 apksim 进行预览</Text>
         </>
       ) : null}
       {!!error && (

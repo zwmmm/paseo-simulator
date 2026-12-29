@@ -1,10 +1,10 @@
-export async function* avccPackets(source: AsyncIterable<Buffer> | Iterable<Buffer>) {
+export async function* avccPackets(source: AsyncIterable<Buffer> | Iterable<Buffer>, maxBytes = 8 * 1024 * 1024) {
   let rest: Buffer = Buffer.alloc(0);
   for await (const chunk of source) {
     rest = rest.length ? Buffer.concat([rest, chunk]) : chunk;
     while (rest.length >= 4) {
       const size = rest.readUInt32BE(0);
-      if (size < 2 || size > 8 * 1024 * 1024) throw new Error("视频帧长度异常");
+      if (size < 2 || size > maxBytes) throw new Error("视频帧长度异常");
       if (rest.length < 4 + size) break;
       yield rest.subarray(4, 4 + size);
       rest = rest.subarray(4 + size);
