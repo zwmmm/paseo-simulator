@@ -136,3 +136,17 @@ test("iPhone tool refuses ambiguous targets and drops a pending observation afte
   assert.ok(!result.text.includes("private screen"));
   await api.close();
 });
+
+test("iPhone help is read-only and nested calls use the same strict command validation", async (t) => {
+  const api = agent.iphoneAgent();
+  t.after(() => api.close());
+  const ctx = { agent: { workspaceId: "desk" }, signal: new AbortController().signal };
+  const seen = [];
+  api.attach("session", "desk", ctx.signal, async (step) => { seen.push(step); return "ok"; });
+  const run = (fields) => api.tool.execute(api.tool.input.parse(fields), ctx);
+  const info = await run({ action: "key", help: true });
+  assert.ok(JSON.parse(info.text).fields.key.enum.includes("home"));
+  assert.equal((await run({ action: "key", args: { key: "unlock" } })).isError, true);
+  assert.equal((await run({ action: "key", args: { key: "home" } })).text, "ok");
+  assert.deepEqual(seen, [{ action: "key", key: "home" }]);
+});

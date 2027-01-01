@@ -432,3 +432,39 @@ test("the plugin skill covers each Android action and its examples match the MCP
   for (const line of doc.split("\n").filter((line) => line.startsWith("{")))
     androidInput.parse(JSON.parse(line));
 });
+
+test("discover a single action before connecting and enforce device restrictions for nested args", async (t) => {
+  const { tool } = androidAgent();
+  const { z } = await import("zod");
+  const schema = z.toJSONSchema(tool.input, { io: "input" });
+  assert.ok(JSON.stringify(schema).length < 1000, "do not publish the full device schema");
+  const { ctx, exec, calls, events } = session(t);
+  const info = await tool.execute(tool.input.parse({ action: "logs", help: true }), ctx);
+  const { fields } = JSON.parse(info.text);
+  assert.equal(fields.app.type, "string");
+  assert.ok(fields.level.enum.includes("warn"));
+  assert.equal(fields.steps, undefined);
+  assert.equal((await exec("launch", { args: { action: "connect" } })).isError, true);
+  assert.equal((await exec("tap", { args: { x: -1, y: 3 } })).isError, true);
+  assert.equal((await exec("connect", { args: { task: "read" }, read_only: true })).isError, true);
+  assert.equal(calls.length, 0);
+  const connect = await exec("connect", { args: { task: "read", read_only: true } });
+  assert.equal(JSON.parse(connect.text).read_only, true);
+  assert.equal((await exec("tap", { args: { x: 22, y: 33 } })).isError, true);
+  assert.equal((await exec("tap", { x: 22, y: 33 })).isError, true);
+  assert.deepEqual(events, []);
+});
+
+test("each action advertises only relevant operations and batch help is bounded", async (t) => {
+  const { send, calls } = session(t);
+  const help = (action) => send(action, { help: true });
+  assert.equal((await help("connect")).fields.device.type, "string");
+  assert.deepEqual((await help("read_list")).fields.direction.enum, ["up", "down"]);
+  assert.deepEqual((await help("files")).fields.operation.enum, ["list", "upload", "push", "pull"]);
+  assert.deepEqual((await help("app")).fields.operation.enum, ["install", "stop", "uninstall"]);
+  const batch = await help("batch");
+  assert.ok(JSON.stringify(batch).length < 900);
+  assert.ok(batch.fields.steps.items.properties.tool.enum.includes("tap"));
+  assert.equal(batch.fields.steps.maxItems, 50);
+  assert.equal(calls.length, 0);
+});
