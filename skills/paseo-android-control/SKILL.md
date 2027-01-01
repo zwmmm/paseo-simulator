@@ -16,7 +16,7 @@ description: 在 Paseo 工作区用 apksim_connection 发现独立 APK 预览并
 
 ## Android 模拟器和真机
 
-在当前工作区可见的 Android 设备预览中调用 `android_control`。以下每个 JSON 对象都是一次工具调用。
+在当前工作区可见的 Android 设备预览中调用 `android_control`。用 `{"action":"logs","help":true}` 按动作查参数，不会操作设备。执行时把参数放进 `args`，如 `{"action":"connect","args":{"task":"查看设置","read_only":true}}`。下方示例沿用兼容的平铺写法，勿与 `args` 混用。
 
 ### 开始和结束
 

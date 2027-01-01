@@ -271,11 +271,9 @@ export function previews() {
   const tool = defineAgentTool({
     name: "apksim_connection",
     description:
-      "Get full-control connection details for a running APK preview in this workspace, even when hidden. " +
-      "If multiple previews exist, select the intended previewId. Use the returned versioned docs and drive.py " +
-      "on the same Mac as the same user. Never print token contents, launch again or fall back to android_control. " +
-      "No read-only mode. Access ends when the preview stops or exits.",
-    input,
+      "Full control of a running workspace APK until exit, even hidden. Select previewId if ambiguous. " +
+      "Use returned docs and drive.py on this Mac as the same user. Never print tokens, relaunch or use android_control.",
+    input: z.strictObject({ previewId: z.string().optional() }),
     async execute(raw, { agent }) {
       const parsed = input.safeParse(raw);
       if (!parsed.success) return { isError: true, text: "仅支持可选的 previewId，APK 不提供只读连接" };

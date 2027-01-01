@@ -54,7 +54,9 @@ Foreground agents with plugin tools in the current workspace can control Android
 
 ### Android emulators and phones
 
-The [`paseo-android-control` skill](skills/paseo-android-control/SKILL.md) guides the agent through the `android_control` tool. With the test app open on the order details screen, try this prompt.
+The [`paseo-android-control` skill](skills/paseo-android-control/SKILL.md) guides the agent through the `android_control` tool. For Android and iPhone, send an action and its arguments, e.g. `{"action":"tap","args":{"x":120,"y":340}}`. To inspect fields without touching a device, send `{"action":"tap","help":true}`. Existing flat calls still work. Avoid mixing flat fields with `args`.
+
+With the test app open on the order details screen, try this prompt.
 
 > Tap Retry once and wait for the result. If the request times out again, check this app's warnings from the last ten minutes and look for crashes. Report the steps, actual result and relevant logs. Redact personal information. After I apply the fix, repeat the same test.
 

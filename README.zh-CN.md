@@ -52,7 +52,9 @@ paseo plugin ls paseo-simulator
 
 ### Android 模拟器和真机
 
-[Android 控制技能](skills/paseo-android-control/SKILL.md) 指导 Agent 使用 `android_control`。在测试应用打开订单详情页后，可以这样提问。
+[Android 控制技能](skills/paseo-android-control/SKILL.md) 指导 Agent 使用 `android_control`。Android 和 iPhone 都可用 `{"action":"tap","help":true}` 查询参数，不会操作设备。执行时用 `{"action":"tap","args":{"x":120,"y":340}}`。旧版平铺参数仍可用，请勿混用两种格式。
+
+在测试应用打开订单详情页后，可以这样提问。
 
 > 点一次「重试」并等待结果。如果再次超时，检查这个应用最近十分钟的警告和崩溃记录。报告操作步骤、实际结果和相关日志，隐去个人信息。等我修复后，再按相同步骤测试。
 
